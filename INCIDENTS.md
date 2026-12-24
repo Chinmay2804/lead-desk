@@ -15,3 +15,11 @@
 **Cause:** The code assumed a server in Mumbai runs on IST. AWS Lambda runs on UTC in every region, so the window started at 05:30 IST and leads from 00:00 to 05:30 were in no summary. A laptop set to IST hides this. The README repeated the same wrong assumption.
 
 **Fix:** Added `+05:30` to the start time and corrected the README. Summaries already sent are not re-sent.
+
+## 2. "Leads today" drops to zero on the live site
+
+**How it was found:** The report said it only happens live. The README says Lambda runs several copies of the API and shuts idle ones down; `app.js` kept the count in a variable.
+
+**Cause:** Each copy had its own count, starting at zero. A new copy, or one that had not received a lead, reported zero. A laptop runs one long-lived copy, so it looked fine. The day also rolled over at UTC midnight (05:30 IST).
+
+**Fix:** The count is now read from the database, from midnight IST. It costs one query per request.
