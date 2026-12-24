@@ -31,3 +31,13 @@
 **Cause:** After fetching the list, the code ran up to two more queries for every lead (owner name, note count). With 400 leads that is up to about 800 round trips, or roughly 8 seconds. A local database has no round trip, so it looked fast.
 
 **Fix:** One query with a join and a count subquery, plus indexes on `notes.lead_id` and `leads.created_at`. Pagination would be the next step if the list keeps growing; it changes the UI, so it was left out.
+
+## 4. A sales manager can see Accounts leads
+
+**How it was found:** Compared `leadScope` with the rules in its own comment, then checked every route that returns lead data.
+
+**Cause:** Managers were treated like admins. Separately, opening a lead or adding a note by id had no access check at all, and the summary endpoint returned every lead to any caller.
+
+**Fix:** Managers are limited to their team, both by-id routes use the same rule as the list, and the summary endpoint returns only the date and count.
+
+**Still open:** the `x-user-id` header is trusted without any login, and `/api/internal/digest` can be triggered by anyone. Both need real authentication (a login, and a secret for the scheduler) before this is safe on the internet.
