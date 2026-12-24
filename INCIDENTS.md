@@ -23,3 +23,11 @@
 **Cause:** Each copy had its own count, starting at zero. A new copy, or one that had not received a lead, reported zero. A laptop runs one long-lived copy, so it looked fine. The day also rolled over at UTC midnight (05:30 IST).
 
 **Fix:** The count is now read from the database, from midnight IST. It costs one query per request.
+
+## 3. The leads list takes several seconds
+
+**How it was found:** Counted the queries behind `GET /api/leads`, using the README figure of about 10 ms per query.
+
+**Cause:** After fetching the list, the code ran up to two more queries for every lead (owner name, note count). With 400 leads that is up to about 800 round trips, or roughly 8 seconds. A local database has no round trip, so it looked fast.
+
+**Fix:** One query with a join and a count subquery, plus indexes on `notes.lead_id` and `leads.created_at`. Pagination would be the next step if the list keeps growing; it changes the UI, so it was left out.
