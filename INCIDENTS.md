@@ -41,3 +41,11 @@
 **Fix:** Managers are limited to their team, both by-id routes use the same rule as the list, and the summary endpoint returns only the date and count.
 
 **Still open:** the `x-user-id` header is trusted without any login, and `/api/internal/digest` can be triggered by anyone. Both need real authentication (a login, and a secret for the scheduler) before this is safe on the internet.
+
+## 5. Notes show empty after the migration
+
+**How it was found:** The API reads `notes.content`, so read the migration that created that column.
+
+**Cause:** `003` ran `UPDATE ... WHERE content IS NOT NULL` on a column that had just been added and was empty everywhere, so nothing was copied. The text is still safe in `body`. The seed script also wrote only `body`.
+
+**Fix:** A new migration, `005`, copies `body` into `content` where it is missing. `003` is unchanged because it has already run in production. The seed script writes both columns.
