@@ -49,3 +49,11 @@
 **Cause:** `003` ran `UPDATE ... WHERE content IS NOT NULL` on a column that had just been added and was empty everywhere, so nothing was copied. The text is still safe in `body`. The seed script also wrote only `body`.
 
 **Fix:** A new migration, `005`, copies `body` into `content` where it is missing. `003` is unchanged because it has already run in production. The seed script writes both columns.
+
+## 6. Duplicate leads and thank-you messages
+
+**How it was found:** The README says mobile users tap Send more than once. The form sends a `submission_id`, so followed it through the API.
+
+**Cause:** The id was stored but never checked, so every tap created a lead and sent an email.
+
+**Fix:** A unique index on `submission_id`; the email is sent only when a row is actually inserted. The database enforces this, so it holds across Lambda copies, where a check-then-insert would not. Because the lead is now saved before the email, a failed email is logged and not retried. Existing duplicate rows are left for the team to review. This relies on every embedded form sending a `submission_id`.
